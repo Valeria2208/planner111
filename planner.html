@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Planner</title>
+<link rel="stylesheet" href="style планер.css">
+</head>
+<body>
+
+<header>
+<div class="logo">Smart student planner</div>
+
+<nav>
+<a href="planner.html">My Tasks</a>
+<a href="schedule.html">Lesson schedule</a>
+<a href="analytics.html">Analytics</a>
+</nav>
+
+<div class="right">
+  <a href="notification.html">
+    <button>🔔</button>
+  </a>
+
+<a href="private.html">
+  <img id="avatarSmall" src="https://via.placeholder.com/40">
+</a>
+
+</div>
+</header>
+
+<div class="container">
+
+
+<div class="main">
+
+<h1>Hi, <span id="username">Student</span></h1>
+
+<h2>Your deadlines:</h2>
+
+<div id="deadlineList"></div>
+
+<div class="achievements">
+<h3>My achievements</h3>
+
+<p>Tasks completed 
+<span id="doneTasks">0</span> / 
+<span id="totalTasks">4</span>
+</p>
+
+<div class="bar">
+<div class="fill" id="progressBar"></div>
+</div>
+</div>
+
+</div>
+
+<div class="side">
+
+<div class="card">
+<h2>Timer</h2>
+
+<input type="number" id="timerInput" placeholder="Enter minutes" min="1">
+
+<div id="timer">00:00</div>
+
+<button id="startBtn">Start</button>
+<button id="pauseBtn">Pause</button>
+<button id="resetBtn">Reset</button>
+
+</div>
+
+<div class="card">
+  <h3>Next Exam</h3>
+  <div id="examList"></div>
+</div>
+
+</div>
+
+</div>
+
+<script>
+// ===== ОЧИСТКА 1 РАЗ =====
+if (!localStorage.getItem("cleaned")) {
+  localStorage.removeItem("tasks");
+  localStorage.setItem("cleaned", "true");
+}
+
+// ===== ЗАГРУЗКА =====
+document.addEventListener("DOMContentLoaded", () => {
+  loadUser();
+  showTasks();
+  showExams();
+  startTimers(); // 💥 важно
+});
+
+// ===== ПРОФИЛЬ =====
+function loadUser() {
+  const name = localStorage.getItem("studentName");
+  const photo = localStorage.getItem("studentPhoto");
+
+  const username = document.getElementById("username");
+  const avatar = document.getElementById("avatarSmall");
+
+  if (username) username.textContent = name || "Student";
+
+  if (avatar) {
+    avatar.src = photo || "https://i.imgur.com/1X6KQ9Z.png";
+  }
+}
+
+// ===== STORAGE =====
+function getTasks() {
+  return JSON.parse(localStorage.getItem("tasks")) || [];
+}
+
+function saveTasks(tasks) {
+  localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+// ===== ЦВЕТ =====
+function getColor(type) {
+  const colors = {
+    study: "#2F80ED",
+    exam: "#EB5757",
+    project: "#27AE60",
+    personal: "#F2C94C"
+  };
+  return colors[type] || "#999";
+}
+
+// ===== 💥 НОРМАЛЬНЫЙ ТАЙМЕР =====
+function getTimeLeft(deadline) {
+  if (!deadline) return "Нет даты";
+
+  let date = new Date(deadline);
+
+  // фикс если формат кривой
+  if (isNaN(date.getTime())) {
+    date = new Date(deadline.replace(" ", "T"));
+  }
+
+  if (isNaN(date.getTime())) return "Ошибка даты";
+
+  const diff = date - new Date();
+
+  if (diff <= 0) return "Просрочено";
+
+  const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+  const m = Math.floor((diff / (1000 * 60)) % 60);
+  const s = Math.floor((diff / 1000) % 60);
+
+  return `${d}д ${h}ч ${m}м ${s}с`;
+}
+
+// ===== ПОКАЗ ЗАДАЧ =====
+function showTasks() {
+  const container = document.getElementById("deadlineList");
+  if (!container) return;
+
+  let tasks = getTasks();
+
+  container.innerHTML = "";
+
+  tasks.forEach((task, index) => {
+    const div = document.createElement("div");
+
+    div.style.cssText = `
+      padding:10px;
+      margin:8px 0;
+      border-radius:8px;
+      background:${getColor(task.type)};
+      color:white;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    `;
+
+    div.innerHTML = `
+      <span style="${task.completed ? 'text-decoration:line-through;' : ''}">
+        ${task.subject || "Без названия"}
+      </span>
+
+      <div>
+        <span class="timer" data-deadline="${task.deadline || ""}"></span>
+        <input type="checkbox" ${task.completed ? "checked" : ""}>
+      </div>
+    `;
+
+    // чекбокс
+    const checkbox = div.querySelector("input");
+    checkbox.addEventListener("change", () => {
+      tasks[index].completed = checkbox.checked;
+      saveTasks(tasks);
+      showTasks();
+    });
+
+    container.appendChild(div);
+
+    // 💥 сразу запускаем таймер
+    const timer = div.querySelector(".timer");
+    timer.textContent = getTimeLeft(task.deadline);
+  });
+
+  updateStats();
+}
+
+// ===== СТАТИСТИКА =====
+function updateStats() {
+  const tasks = getTasks();
+
+  const total = tasks.length;
+  const done = tasks.filter(t => t.completed).length;
+
+  const doneEl = document.getElementById("doneTasks");
+  const totalEl = document.getElementById("totalTasks");
+  const bar = document.getElementById("progressBar");
+
+  if (doneEl) doneEl.textContent = done;
+  if (totalEl) totalEl.textContent = total;
+
+  const percent = total === 0 ? 0 : (done / total) * 100;
+  if (bar) bar.style.width = percent + "%";
+}
+
+// ===== ЭКЗАМЕНЫ =====
+function showExams() {
+  const container = document.getElementById("examContainer");
+  if (!container) return;
+
+  const tasks = getTasks().filter(t => t.type === "exam");
+
+  container.innerHTML = "";
+
+  if (tasks.length === 0) {
+    container.innerHTML = "<p>Нет экзаменов</p>";
+    return;
+  }
+
+  tasks.forEach(task => {
+    const div = document.createElement("div");
+
+    div.style.cssText = `
+      padding:15px;
+      margin:10px 0;
+      border-radius:10px;
+      background:#EB5757;
+      color:white;
+    `;
+
+    div.innerHTML = `
+      🎓 <b>${task.subject}</b><br>
+      ⏳ <span class="timer" data-deadline="${task.deadline}"></span>
+    `;
+
+    container.appendChild(div);
+
+    // 💥 сразу текст
+    const timer = div.querySelector(".timer");
+    timer.textContent = getTimeLeft(task.deadline);
+  });
+}
+
+// ===== 💥 ОБНОВЛЕНИЕ КАЖДУЮ СЕКУНДУ =====
+function startTimers() {
+  setInterval(() => {
+    document.querySelectorAll(".timer").forEach(el => {
+      const deadline = el.dataset.deadline;
+      el.textContent = getTimeLeft(deadline);
+    });
+  }, 1000);
+}
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const links = document.querySelectorAll("nav a");
+
+  // текущая страница (например: schedule.html)
+  const current = window.location.pathname.split("/").pop();
+
+  links.forEach(link => {
+    const href = link.getAttribute("href");
+
+    if (href === current) {
+      link.classList.add("active");
+    }
+  });
+});
+</script>
+
+</body>
+</html>

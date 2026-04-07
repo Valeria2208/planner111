@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Planner</title>
+  <link rel="stylesheet" href="notification.css">
+</head>
+<body>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+
+    <div class="modal-header">
+      <span class="icon">📌</span>
+      <h2>Deadline Reminder</h2>
+      <button class="close" id="closeBtn">✖</button>
+    </div>
+
+    <div class="modal-content">
+
+      <p class="warning">⏰ Deadline is approaching!</p>
+
+      <p>
+        Don’t forget to finish the assignment 
+        <strong id="taskName"></strong>
+      </p>
+
+      <div class="row">
+        <span>📅</span>
+        <p>Due date: <strong id="deadlineDate"></strong></p>
+      </div>
+
+      <div class="row">
+        <span>⏳</span>
+        <p>Time left: <strong id="timeLeft"></strong></p>
+      </div>
+
+      <div class="row warning-text">
+        <span>⚠️</span>
+        <p>Better submit early to avoid rushing</p>
+      </div>
+
+      <p class="footer-text">
+        You can do it! Good luck! 💪
+      </p>
+
+      <button class="ok-btn" id="okBtn">Got it</button>
+
+    </div>
+
+  </div>
+</div>
+
+<script src="notification.js"></script>
+</body>
+</html>
